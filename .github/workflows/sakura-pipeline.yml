@@ -3,7 +3,11 @@ on:
   push:
     branches: [test/sakura-ranking-connectivity]
     paths: ['.github/workflows/sakura-pipeline.yml']
-permissions: {}
+permissions:
+  actions: read
+concurrency:
+  group: sakura-pilot-history
+  cancel-in-progress: false
 jobs:
   pilot:
     runs-on: ubuntu-latest
@@ -13,6 +17,21 @@ jobs:
         with:
           python-version: '3.11'
       - run: python -m pip install beautifulsoup4==4.14.3 pillow==12.0.0
+      - name: Restore previous successful pilot result
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          previous=$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/sakura-pipeline.yml/runs" \
+            -f branch=test/sakura-ranking-connectivity -f status=success -f per_page=30 \
+            --jq "[.workflow_runs[] | select(.id != ($GITHUB_RUN_ID|tonumber))][0].id // empty")
+          if [[ -n "$previous" ]]; then
+            gh run download "$previous" --repo "$GITHUB_REPOSITORY" --name sakura-pipeline-result --dir previous-pilot
+            test -s previous-pilot/state.json
+            echo "Restored state from run $previous"
+          else
+            echo "No previous successful run. Using verified pilot seed."
+          fi
       - name: Collect, retain and generate Sakura report
         run: |
           python - <<'PYCODE'
@@ -35,7 +54,7 @@ jobs:
           UUID_PAT = re.compile(r'/shop-detail/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})(?=[/?#]|$)', re.I)
 
 
-          SEED = {'shop_id': 'e025b240-9a99-4ede-91f4-6d489486d9eb', 'recent': [{'at': '2026-12-17T13:30:41+09:00', 'rank': 2}, {'at': '2026-12-17T13:43:14+09:00', 'rank': 2}], 'best': {'rank': 2, 'at': '2026-12-17T13:30:41+09:00'}, 'legacy_best': {'rank': 1, 'at': '2025/12/28 22:28'}}
+          SEED = {'shop_id': 'e025b240-9a99-4ede-91f4-6d489486d9eb', 'recent': [{'at': '2026-12-17T13:30:41+09:00', 'rank': 2}, {'at': '2026-12-17T13:43:14+09:00', 'rank': 2}, {'at': '2026-12-17T14:01:30+09:00', 'rank': 2}], 'best': {'rank': 2, 'at': '2026-12-17T13:30:41+09:00'}, 'legacy_best': {'rank': 1, 'at': '2025/12/28 22:28'}}
 
           TEMPLATE = '<!doctype html>\n<html lang="zh-Hans">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<meta name="robots" content="noindex,nofollow">\n<title>桜香源 · 排名报告</title>\n<style>\n*{box-sizing:border-box}body{margin:0;background:#f4f6fb;color:#182439;font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;line-height:1.5}\nmain{max-width:680px;margin:auto;padding:24px 16px 36px} h1{font-size:2rem;line-height:1.15;margin:8px 0 4px} h2{font-size:1.15rem;margin:0} p{margin:.35rem 0}\n.tag{color:#254388;font-size:.82rem;font-weight:750;letter-spacing:.08em}.muted,small{color:#4c5c73}.small{font-size:.82rem}\n.notice{background:#fff1d6;border:1px solid #f2d497;color:#694409;border-radius:12px;padding:12px 14px;margin:16px 0}\n.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:14px}\narticle,.chart{background:white;border:1px solid #dbe3f0;border-radius:16px;padding:14px}\n.value{display:block;font-size:clamp(1.5rem,7vw,2.15rem);font-weight:800;white-space:nowrap;color:#1746aa;margin:4px 0 2px}\n.chart header{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}\n.switch{display:flex;gap:4px;background:#edf2fa;padding:3px;border-radius:11px}\nbutton,select{font:inherit;color:#243953}button{border:0;border-radius:8px;background:transparent;padding:8px 10px;min-height:42px;font-size:.85rem;cursor:pointer}\nbutton[aria-pressed=true]{background:#184aad;color:white} select{max-width:100%;border:1px solid #dbe3f0;border-radius:8px;background:white;padding:8px;min-height:42px}\nsvg{width:100%;height:auto;display:block;margin-top:12px;overflow:visible}\n.details{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}footer{margin-top:14px;font-size:.83rem;color:#4c5c73}\n</style>\n</head>\n<body><main>\n<header><div class="tag">店铺排名报告</div><h1>桜香源</h1><p class="muted">新松户站周边</p></header>\n<p class="notice"><b>历史数据预览 · 未连接实时更新</b><br><span class="small">图表以旧记录的最后一天为基准。以下排名不是当前排名。</span></p>\n<section class="cards" aria-label="排名概览">\n<article><h2>最后记录</h2><strong class="value">第 __LAST_RANK__ 名</strong><small>__LAST_TIME__</small></article>\n<article><h2>旧记录最高</h2><strong class="value">第 __BEST_RANK__ 名</strong><small>首次记录：<br>__BEST_TIME__</small></article>\n</section>\n<section class="chart" aria-label="排名走势">\n<header><h2>排名走势</h2><div class="switch" aria-label="显示范围"><button id="day" type="button" aria-pressed="false">24小时</button><button id="week" type="button" aria-pressed="true">7天</button></div></header>\n<p id="window" class="small muted"></p>\n<svg id="plot" viewBox="0 0 340 180" role="img" aria-label="排名折线图，第1名在上方"></svg>\n<p class="small muted">第1名在上方，断线表示当时没有记录。</p>\n<div class="details"><label for="slot" class="small">查看某一小时：</label><select id="slot"></select></div>\n<p id="detail" aria-live="polite"></p>\n<noscript>请在支持 JavaScript 的浏览器中查看图表。</noscript>\n</section>\n<footer>所有时间均为日本时间。旧记录使用了早期的采集方式，部分排名可能未经核验；新版核验记录尚未开始。</footer>\n</main>\n<script>\nconst data=__POINTS__;\n</script>\n</body></html>\n'
 
@@ -232,7 +251,11 @@ jobs:
               rank = parse_display_ranks(raw.decode('utf-8-sig')).get(SHOP_ID)
               if rank is None:
                   raise SystemExit('No explicit rank for Sakura.')
-              state = current_state(SEED, observed_at, rank)
+              saved = Path('previous-pilot/state.json')
+              prior = json.loads(saved.read_text(encoding='utf-8')) if saved.exists() else SEED
+              if prior.get('shop_id') != SHOP_ID or not prior.get('recent') or not prior.get('best'):
+                  raise SystemExit('Previous Sakura state is invalid; leaving last successful output intact.')
+              state = current_state(prior, observed_at, rank)
               page, count = rank_panel(state)
               latest = state['recent'][-1]
               assert latest['rank'] == rank and f'第 {rank} 名' in page
