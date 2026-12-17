@@ -1,0 +1,48 @@
+name: Sakura ranking connectivity check
+on:
+  push:
+    branches: [test/sakura-ranking-connectivity]
+permissions: {}
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install beautifulsoup4==4.14.3
+      - name: Check one ranking page
+        run: |
+          python - <<'PY'
+          from urllib.request import Request, urlopen
+          from urllib.error import HTTPError, URLError
+          import re
+          from bs4 import BeautifulSoup
+
+          url = 'https://www.esthe-ranking.jp/matsudo/shinmatsudo-station/asian/'
+          sid = 'e025b240-9a99-4ede-91f4-6d489486d9eb'
+          try:
+              with urlopen(Request(url, headers={'User-Agent': 'rank-tracker/1.0', 'Cache-Control': 'no-cache'}), timeout=25) as response:
+                  print(f'HTTP {response.status}', flush=True)
+                  body = response.read(4 * 1024 * 1024 + 1)
+          except HTTPError as error:
+              raise SystemExit(f'HTTP {error.code}: ranking page unavailable from this runner')
+          except URLError as error:
+              raise SystemExit(f'Connection failed: {error.reason}')
+          if len(body) > 4 * 1024 * 1024:
+              raise SystemExit('Unexpectedly large response')
+          ranks = set()
+          for card in BeautifulSoup(body.decode('utf-8-sig'), 'html.parser').select('.shop-ranking'):
+              if 'ranking-pr' in card.get('class', []):
+                  continue
+              link = card.select_one('.former__h3 h3 a[href*="/shop-detail/"]')
+              label = card.select_one('.former__h3 .r-num')
+              if not link or not label or not re.search(r'/shop-detail/' + sid + r'(?=[/?#]|$)', link['href'], re.I):
+                  continue
+              labels = [label.get_text(strip=True)] + [i.get('alt', '').strip() for i in label.select('img[alt]')]
+              ranks.update(int(m[1]) for t in labels if (m := re.fullmatch(r'([1-9][0-9]*)\s*位', t)))
+          if len(ranks) != 1:
+              raise SystemExit('No unambiguous explicit rank for 桜香源')
+          print(f'桜香源: {ranks.pop()}位 (explicit page label)')
+          PY
