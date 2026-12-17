@@ -277,3 +277,4 @@ jobs:
           path: pilot-output/
           if-no-files-found: error
           retention-days: 14
+# Sakura pilot: verify the next result
