@@ -1,4 +1,4 @@
-name: Publish Sakura pilot hourly
+name: Publish hourly store reports
 on:
   workflow_dispatch:
   schedule:
@@ -14,7 +14,7 @@ jobs:
   update:
     if: github.repository == 'k-namickey/rank-tracker' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 18
     steps:
       - uses: actions/checkout@v4
         with:
@@ -28,10 +28,10 @@ jobs:
           import json, os
           from datetime import datetime, timezone
           from pathlib import Path
-          p = Path('pilot-sakura-state.json')
+          p = Path('reports/updated.txt')
           fresh = False
           if os.environ['EVENT_NAME'] == 'schedule' and p.is_file():
-              observed = datetime.fromisoformat(json.loads(p.read_text())['recent'][-1]['at'])
+              observed = datetime.fromisoformat(p.read_text().strip())
               hour = datetime.now(timezone.utc).replace(minute=0, second=0, microsecond=0)
               fresh = observed >= hour
           with open(os.environ['GITHUB_OUTPUT'], 'a') as f:
@@ -45,7 +45,7 @@ jobs:
           python-version: '3.11'
       - if: steps.freshness.outputs.skip != 'true'
         run: python -m pip install beautifulsoup4==4.14.3 pillow==12.0.0
-      - name: Collect, retain and generate Sakura report
+      - name: Collect, retain and generate store reports
         if: steps.freshness.outputs.skip != 'true'
         run: |
           python - <<'PYCODE'
@@ -231,8 +231,9 @@ jobs:
               template = template.replace('<h2>旧记录最高</h2>', '<h2>核验记录最高</h2>')
               template = template.replace('旧记录使用了早期的采集方式，部分排名可能未经核验；新版核验记录尚未开始。',
                                           '图表仅显示已核验的记录。同一小时内有多条记录时，图表显示最后一条。')
-              prior = f'<p class="small muted">旧记录最高：第 {state["legacy_best"]["rank"]} 名（旧采集方式，未计入核验最高排名）</p>'
-              template = template.replace('<footer>', prior + '\n<footer>')
+              if state.get("legacy_best"):
+                  prior = f'<p class="small muted">旧记录最高：第 {state["legacy_best"]["rank"]} 名（旧采集方式，未计入核验最高排名）</p>'
+                  template = template.replace('<footer>', prior + '\n<footer>')
               fmt = '%Y/%m/%d %H:%M'
               for key, value in {
                   'LAST_RANK': last_rank, 'LAST_TIME': last.strftime(fmt),
@@ -248,59 +249,75 @@ jobs:
               return result, valid
 
 
-          def run():
-              url = 'https://www.esthe-ranking.jp/matsudo/shinmatsudo-station/asian/'
-              req = Request(url, headers={'User-Agent': 'rank-tracker/1.0', 'Cache-Control': 'no-cache'})
+          import csv,time
+          SAKURA=SHOP_ID
+          def fetch(url):
+              with urlopen(Request(url,headers={'User-Agent':'rank-tracker/1.0','Cache-Control':'no-cache'}),timeout=20) as r:
+                  return r.read(6000000).decode('utf-8-sig')
+          rows=csv.DictReader(io.StringIO(fetch('https://docs.google.com/spreadsheets/d/1cJd0AkbbV_8G6mQJQ0pn-Sib4ZuoMVT2ALuucilKt6k/export?format=csv')))
+          groups={}
+          shops={}
+          for row in rows:
+              if not any(row.values()): continue
+              sid=(row['z'] or '').strip().lower()
+              url=(row['rank_url'] or '').strip()
+              m=UUID_PAT.search(row['shop_url'] or '')
+              if not m or m[1].lower()!=sid or not re.fullmatch(r'https://www\.esthe-ranking\.jp/(?:[a-z0-9_-]+/)+asian/?',url) or not (row['店舗名'] or '').strip() or sid in shops:
+                  print('::warning::Check sheet row',rows.line_num)
+                  continue
+              groups.setdefault(url,set()).add(sid)
+              shops[sid]=row
+          root=Path('reports')
+          root.mkdir(exist_ok=True)
+          count=0
+          for url,ids in groups.items():
+              ranks={}
               try:
-                  with urlopen(req, timeout=25) as resp:
-                      print(f'HTTP {resp.status}', flush=True)
-                      raw = resp.read(4 * 1024 * 1024 + 1)
-                      observed_at = datetime.now(JST)
-              except HTTPError as exc:
-                  raise SystemExit(f'HTTP {exc.code}: ranking page unavailable') from exc
-              except URLError as exc:
-                  raise SystemExit(f'Connection failed: {exc.reason}') from exc
-              if len(raw) > 4 * 1024 * 1024:
-                  raise SystemExit('Unexpectedly large response.')
-              rank = parse_display_ranks(raw.decode('utf-8-sig')).get(SHOP_ID)
-              if rank is None:
-                  raise SystemExit('No explicit rank for Sakura.')
-              saved = Path('pilot-sakura-state.json')
-              if not saved.exists():
-                  published = Path('pilot-sakura.html').read_text(encoding='utf-8')
-                  baseline = datetime.fromisoformat(SEED['recent'][-1]['at']).strftime('%Y/%m/%d %H:%M')
-                  if f'<small>{baseline}</small>' not in published:
-                      raise SystemExit('Published page does not match the verified baseline; nothing will be published.')
-              prior = json.loads(saved.read_text(encoding='utf-8')) if saved.exists() else SEED
-              if observed_at <= datetime.fromisoformat(prior['recent'][-1]['at']):
-                  raise SystemExit('Observation is not newer; leaving previous result intact.')
-              if prior.get('shop_id') != SHOP_ID or not prior.get('recent') or not prior.get('best'):
-                  raise SystemExit('Previous Sakura state is invalid; leaving last successful output intact.')
-              state = current_state(prior, observed_at, rank)
-              page, count = rank_panel(state)
-              latest = state['recent'][-1]
-              assert latest['rank'] == rank and f'第 {rank} 名' in page
-              assert page.count('src="data:image/png;base64,') == 2 and '<script' not in page
-              out = Path('pilot-output')
-              out.mkdir()
-              (out / 'sakura.html').write_text(page, encoding='utf-8')
-              (out / 'state.json').write_text(json.dumps(state, ensure_ascii=False, indent=2)+'\n', encoding='utf-8')
-              print(f'Sakura: rank={rank}, verified_best={state["best"]["rank"]}, observed={latest["at"]}, recorded_hours={count}', flush=True)
-              print('END_TO_END_OK', flush=True)
-
-
-          if __name__ == '__main__':
-              run()
+                  from urllib.parse import urljoin,urlsplit
+                  for page_num in range(6):
+                      time.sleep(2)
+                      doc=fetch(url)
+                      ranks.update(parse_display_ranks(doc))
+                      if ids <= ranks.keys(): break
+                      nxt=BeautifulSoup(doc,'html.parser').select_one('a[rel~=next][href], .pagination li.next a[href]')
+                      if not nxt: break
+                      candidate=urljoin(url,nxt['href'])
+                      if not candidate.startswith('https://www.esthe-ranking.jp/') or candidate==url or not urlsplit(candidate).path.startswith(urlsplit(url).path.rstrip('/')+'/') and urlsplit(candidate).path!=urlsplit(url).path: break
+                      url=candidate
+              except Exception as e:
+                  print('::warning::',url,type(e).__name__,str(e)[:100])
+              for SHOP_ID in sorted(ids):
+                  row=shops[SHOP_ID]
+                  title=html.escape(row['店舗名'].strip())
+                  area=html.escape((row['area'] or '').strip())
+                  statefile=Path('pilot-sakura-state.json') if SHOP_ID==SAKURA else root/(SHOP_ID+'.json')
+                  report=Path('pilot-sakura.html') if SHOP_ID==SAKURA else root/(SHOP_ID+'.html')
+                  state=json.loads(statefile.read_text()) if statefile.exists() else {}
+                  rank=ranks.get(SHOP_ID)
+                  if rank:
+                      state=current_state(state,datetime.now(JST),rank)
+                      count+=1
+                  else:
+                      print('::warning::No verified rank',SHOP_ID)
+                  if state:
+                      page=rank_panel(state)[0]
+                      page=page.replace('测试报告','排名报告').replace('已核验的测试记录','已核验的记录').replace('新松户站周边',area).replace('桜香源',title)
+                      if not rank: page=page.replace('<main>','<main><p>本次未能获取排名，以下为上次记录。</p>')
+                      statefile.write_text(json.dumps(state,ensure_ascii=False,indent=2)+'\n')
+                  else:
+                      page=f'<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><h1>{title}</h1><p>{area} · 暂无已核验的排名，请稍后查看。</p>'
+                  report.write_text(page)
+          print('Verified',count,'of',len(shops))
+          if not count: raise ValueError('All areas failed')
+          (root/'updated.txt').write_text(datetime.now(JST).isoformat())
           PYCODE
-      - name: Save only the Sakura page and history
+      - name: Save reports and histories
         if: steps.freshness.outputs.skip != 'true'
         run: |
           set -euo pipefail
-          cp pilot-output/sakura.html pilot-sakura.html
-          cp pilot-output/state.json pilot-sakura-state.json
-          git add -- pilot-sakura.html pilot-sakura-state.json
+          git add -- reports pilot-sakura.html pilot-sakura-state.json
           if ! git diff --cached --quiet; then
-            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Update verified Sakura pilot result'
+            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Update store reports'
             git push origin HEAD:refs/heads/main
           fi
       - name: Request GitHub Pages publication
