@@ -2,7 +2,7 @@ name: Publish Sakura pilot hourly
 on:
   workflow_dispatch:
   schedule:
-    - cron: '37 * * * *'
+    - cron: '0 * * * *'
 permissions:
   contents: write
   pages: write
