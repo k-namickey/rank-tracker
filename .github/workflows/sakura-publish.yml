@@ -70,7 +70,7 @@ jobs:
 
           SEED = {'shop_id': 'e025b240-9a99-4ede-91f4-6d489486d9eb', 'recent': [{'at': '2026-12-17T13:30:41+09:00', 'rank': 2}, {'at': '2026-12-17T13:43:14+09:00', 'rank': 2}, {'at': '2026-12-17T14:01:30+09:00', 'rank': 2}, {'at': '2026-12-17T16:41:09+09:00', 'rank': 1}, {'at': '2026-12-17T16:50:52+09:00', 'rank': 1}], 'best': {'rank': 1, 'at': '2026-12-17T16:41:09+09:00'}, 'legacy_best': {'rank': 1, 'at': '2025/12/28 22:28'}}
 
-          TEMPLATE = '<!doctype html>\n<html lang="zh-Hans">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<meta name="robots" content="noindex,nofollow">\n<title>桜香源 · 排名报告</title>\n<style>\n*{box-sizing:border-box}body{margin:0;background:#f4f6fb;color:#182439;font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;line-height:1.5}\nmain{max-width:680px;margin:auto;padding:24px 16px 36px} h1{font-size:2rem;line-height:1.15;margin:8px 0 4px} h2{font-size:1.15rem;margin:0} p{margin:.35rem 0}\n.tag{color:#254388;font-size:.82rem;font-weight:750;letter-spacing:.08em}.muted,small{color:#4c5c73}.small{font-size:.82rem}\n.notice{background:#fff1d6;border:1px solid #f2d497;color:#694409;border-radius:12px;padding:12px 14px;margin:16px 0}\n.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:14px}\narticle,.chart{background:white;border:1px solid #dbe3f0;border-radius:16px;padding:14px}\n.value{display:block;font-size:clamp(1.5rem,7vw,2.15rem);font-weight:800;white-space:nowrap;color:#1746aa;margin:4px 0 2px}\n.chart header{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}\n.switch{display:flex;gap:4px;background:#edf2fa;padding:3px;border-radius:11px}\nbutton,select{font:inherit;color:#243953}button{border:0;border-radius:8px;background:transparent;padding:8px 10px;min-height:42px;font-size:.85rem;cursor:pointer}\nbutton[aria-pressed=true]{background:#184aad;color:white} select{max-width:100%;border:1px solid #dbe3f0;border-radius:8px;background:white;padding:8px;min-height:42px}\nsvg{width:100%;height:auto;display:block;margin-top:12px;overflow:visible}\n.details{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}footer{margin-top:14px;font-size:.83rem;color:#4c5c73}\n</style>\n</head>\n<body><main>\n<header><div class="tag">店铺排名报告</div><h1>桜香源</h1><p class="muted">新松户站周边</p></header>\n<p class="notice"><b>历史数据预览 · 未连接实时更新</b><br><span class="small">图表以旧记录的最后一天为基准。以下排名不是当前排名。</span></p>\n<section class="cards" aria-label="排名概览">\n<article><h2>最后记录</h2><strong class="value">第 __LAST_RANK__ 名</strong><small>__LAST_TIME__</small></article>\n<article><h2>旧记录最高</h2><strong class="value">第 __BEST_RANK__ 名</strong><small>首次记录：<br>__BEST_TIME__</small></article>\n</section>\n<section class="chart" aria-label="排名走势">\n<header><h2>排名走势</h2><div class="switch" aria-label="显示范围"><button id="day" type="button" aria-pressed="false">24小时</button><button id="week" type="button" aria-pressed="true">7天</button></div></header>\n<p id="window" class="small muted"></p>\n<svg id="plot" viewBox="0 0 340 180" role="img" aria-label="排名折线图，第1名在上方"></svg>\n<p class="small muted">第1名在上方，断线表示当时没有记录。</p>\n<div class="details"><label for="slot" class="small">查看某一小时：</label><select id="slot"></select></div>\n<p id="detail" aria-live="polite"></p>\n<noscript>请在支持 JavaScript 的浏览器中查看图表。</noscript>\n</section>\n<footer>所有时间均为日本时间。旧记录使用了早期的采集方式，部分排名可能未经核验；新版核验记录尚未开始。</footer>\n</main>\n<script>\nconst data=__POINTS__;\n</script>\n</body></html>\n'
+          TEMPLATE = '<!doctype html>\n<html lang="ja">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<meta name="robots" content="noindex,nofollow">\n<title>桜香源 · 順位レポート</title>\n<style>\n*{box-sizing:border-box}body{margin:0;background:#f4f6fb;color:#182439;font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;line-height:1.5}\nmain{max-width:680px;margin:auto;padding:24px 16px 36px} h1{font-size:2rem;line-height:1.15;margin:8px 0 4px} h2{font-size:1.15rem;margin:0} p{margin:.35rem 0}\n.tag{color:#254388;font-size:.82rem;font-weight:750;letter-spacing:.08em}.muted,small{color:#4c5c73}.small{font-size:.82rem}\n.notice{background:#fff1d6;border:1px solid #f2d497;color:#694409;border-radius:12px;padding:12px 14px;margin:16px 0}\n.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:14px}\narticle,.chart{background:white;border:1px solid #dbe3f0;border-radius:16px;padding:14px}\n.value{display:block;font-size:clamp(1.5rem,7vw,2.15rem);font-weight:800;white-space:nowrap;color:#1746aa;margin:4px 0 2px}\n.chart header{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}\n.switch{display:flex;gap:4px;background:#edf2fa;padding:3px;border-radius:11px}\nbutton,select{font:inherit;color:#243953}button{border:0;border-radius:8px;background:transparent;padding:8px 10px;min-height:42px;font-size:.85rem;cursor:pointer}\nbutton[aria-pressed=true]{background:#184aad;color:white} select{max-width:100%;border:1px solid #dbe3f0;border-radius:8px;background:white;padding:8px;min-height:42px}\nsvg{width:100%;height:auto;display:block;margin-top:12px;overflow:visible}\n.details{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}footer{margin-top:14px;font-size:.83rem;color:#4c5c73}\n</style>\n</head>\n<body><main>\n<header><div class="tag">店舗別順位レポート</div><h1>桜香源</h1><p class="muted">新松户站周边</p></header>\n<p class="notice"><b>历史数据预览 · 未连接实时更新</b><br><span class="small">图表以旧记录的最后一天为基准。以下排名不是当前排名。</span></p>\n<section class="cards" aria-label="順位の概要">\n<article><h2>最后记录</h2><strong class="value">__LAST_RANK__位</strong><small>__LAST_TIME__</small></article>\n<article><h2>旧记录最高</h2><strong class="value">__BEST_RANK__位</strong><small>初回記録：<br>__BEST_TIME__</small></article>\n</section>\n<section class="chart" aria-label="の順位推移">\n<header><h2>の順位推移</h2><div class="switch" aria-label="显示范围"><button id="day" type="button" aria-pressed="false">過去24時間</button><button id="week" type="button" aria-pressed="true">過去7日間</button></div></header>\n<p id="window" class="small muted"></p>\n<svg id="plot" viewBox="0 0 340 180" role="img" aria-label="排名折线图，第1名在上方"></svg>\n<p class="small muted">第1名在上方，断线表示当时没有记录。</p>\n<div class="details"><label for="slot" class="small">查看某一小时：</label><select id="slot"></select></div>\n<p id="detail" aria-live="polite"></p>\n<noscript>请在支持 JavaScript 的浏览器中查看图表。</noscript>\n</section>\n<footer>日時はすべて日本時間です。旧记录使用了早期的采集方式，部分排名可能未经核验；新版核验记录尚未开始。</footer>\n</main>\n<script>\nconst data=__POINTS__;\n</script>\n</body></html>\n'
 
           def ranks_from_records(records):
               """表示順位だけを採用。PR・数値不明・矛盾した結果を順位へ変換しない。"""
@@ -166,16 +166,16 @@ jobs:
               points = json.loads(re.search(r'^const data=(\[.*\]);$', original, re.M)[1])
               assert len(points) == 168
               panels = []
-              for hours, name in [(168, '7天'), (24, '24小时')]:
+              for hours, name in [(168, '過去7日間'), (24, '過去24時間')]:
                   selection = points[-hours:]
                   window = html.escape(selection[0][0] + ' — ' + selection[-1][0])
                   image = render_chart(selection)
                   panels.append(
-                      f'<section class="chart" aria-label="{name}排名走势">'
-                      f'<h2>{name}排名走势</h2><p class="small muted">{window}（日本时间）</p>'
+                      f'<section class="chart" aria-label="{name}の順位推移">'
+                      f'<h2>{name}の順位推移</h2><p class="small muted">{window}（日本時間）</p>'
                       f'<img width="1020" height="510" src="data:image/png;base64,{image}" '
-                      f'alt="{name}排名折线图，第1名在上方，虚线跨过没有记录的时段。">'
-                      '<p class="small muted">第1名在上方。圆点是实际记录；虚线表示中间没有记录。</p></section>'
+                      f'alt="{name}の順位推移。最上段が1位で、破線は未計測の区間です。">'
+                      '<p class="small muted">最上段が1位です。点は計測した順位、破線は未計測の区間を示します。</p></section>'
                   )
               result = re.sub(r'<section class="chart".*?</section>', lambda _: '\n'.join(panels), original, flags=re.S, count=1)
               result = re.sub(r'<script>.*?</script>\n', '', result, flags=re.S, count=1)
@@ -226,13 +226,13 @@ jobs:
               template = TEMPLATE
               template = template.replace('历史数据预览 · 未连接实时更新', '测试报告')
               template = template.replace('图表以旧记录的最后一天为基准。以下排名不是当前排名。',
-                                          '以下数据来自已核验的测试记录。请以显示的获取时间为准。')
-              template = template.replace('<h2>最后记录</h2>', '<h2>最近核验排名</h2>')
-              template = template.replace('<h2>旧记录最高</h2>', '<h2>核验记录最高</h2>')
+                                          '約1時間ごとに更新します。各順位の下に計測日時を表示しています。')
+              template = template.replace('<h2>最后记录</h2>', '<h2>最新順位</h2>')
+              template = template.replace('<h2>旧记录最高</h2>', '<h2>過去最高順位</h2>')
               template = template.replace('旧记录使用了早期的采集方式，部分排名可能未经核验；新版核验记录尚未开始。',
-                                          '图表仅显示已核验的记录。同一小时内有多条记录时，图表显示最后一条。')
+                                          '同じ時間帯に複数回計測した場合は、最後の順位を表示します。')
               if state.get("legacy_best"):
-                  prior = f'<p class="small muted">旧记录最高：第 {state["legacy_best"]["rank"]} 名（旧采集方式，未计入核验最高排名）</p>'
+                  prior = f'<p class="small muted">旧方式の最高順位：{state["legacy_best"]["rank"]}位（現在の最高順位には含めていません）</p>'
                   template = template.replace('<footer>', prior + '\n<footer>')
               fmt = '%Y/%m/%d %H:%M'
               for key, value in {
@@ -244,8 +244,8 @@ jobs:
               result = static_version(template)
               valid = sum(row[1] is not None for row in points)
               if valid == 1:
-                  result = result.replace('第1名在上方。圆点是实际记录；虚线表示中间没有记录。',
-                                          '第1名在上方。目前只有一个小时有核验记录，因此图中只有一个点。')
+                  result = result.replace('最上段が1位です。点は計測した順位、破線は未計測の区間を示します。',
+                                          '最上段が1位です。計測が1回のため、点のみ表示しています。')
               return result, valid
 
 
@@ -301,11 +301,11 @@ jobs:
                       print('::warning::No verified rank',SHOP_ID)
                   if state:
                       page=rank_panel(state)[0]
-                      page=page.replace('测试报告','排名报告').replace('已核验的测试记录','已核验的记录').replace('新松户站周边',area).replace('桜香源',title)
-                      if not rank: page=page.replace('<main>','<main><p>本次未能获取排名，以下为上次记录。</p>')
+                      page=page.replace('测试报告','順位レポート').replace('已核验的测试记录','已核验的记录').replace('新松户站周边',area).replace('桜香源',title)
+                      if not rank: page=page.replace('<main>','<main><p>今回は順位を取得できなかったため、前回の記録を表示しています。</p>')
                       statefile.write_text(json.dumps(state,ensure_ascii=False,indent=2)+'\n')
                   else:
-                      page=f'<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><h1>{title}</h1><p>{area} · 暂无已核验的排名，请稍后查看。</p>'
+                      page=f'<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><h1>{title}</h1><p>{area} · まだ順位を取得できていません。しばらくしてからご確認ください。</p>'
                   report.write_text(page)
           print('Verified',count,'of',len(shops))
           if not count: raise ValueError('All areas failed')
