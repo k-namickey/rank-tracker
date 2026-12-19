@@ -76,6 +76,7 @@ jobs:
               """表示順位だけを採用。PR・数値不明・矛盾した結果を順位へ変換しない。"""
               ranks = {}
               owners = {}
+              invalid = set()
               for item in records:
                   texts = [str(t).strip() for t in item['labels'] if str(t).strip()]
                   if any(t.upper() == 'PR' for t in texts):
@@ -83,13 +84,18 @@ jobs:
                   numbers = {int(m.group(1)) for t in texts
                              for m in [re.fullmatch(r'([0-9]+)\s*位', t)] if m}
                   if len(numbers) != 1 or not item['sid']:
-                      raise ValueError('店舗の表示順位を読み取れません。前回値を保持します。')
+                      if item['sid']:
+                          invalid.add(item['sid'].lower())
+                      print('::warning::Unreadable ranking card', item['sid'] or 'unknown', sorted(numbers))
+                      continue
                   rank = numbers.pop()
                   sid = item['sid'].lower()
                   if rank < 1 or (sid in ranks and ranks[sid] != rank) or (rank in owners and owners[rank] != sid):
                       raise ValueError('表示順位が重複・矛盾しています。前回値を保持します。')
                   ranks[sid] = rank
                   owners[rank] = sid
+              for sid in invalid:
+                  ranks.pop(sid, None)
               if not ranks:
                   raise ValueError('表示順位を検出できません。前回値を保持します。')
               return ranks
